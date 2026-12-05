@@ -9,11 +9,11 @@
  * as an iPhone home-screen app, and the streak fire / boss glows are designed for a
  * dark surface. Values follow iOS dynamic system colors for the dark appearance.
  *
- *   surface   #000000  systemBackground
- *   card      #1C1C1E  secondarySystemGroupedBackground   (label on it: 15.9:1)
- *   label     #F2F2F7  softened white                      (on black: 19.4:1)
- *   secondary #AEAEB2  secondaryLabel                      (on black: 9.9:1, on card 8.1:1)
- *   tertiary  #8E8E93  systemGray                          (on black: 6.3:1, on card 5.2:1)
+ *   surface   #1A1A1A  never pure black
+ *   card      #2A2A2C  grouped cells, sheets               (label on it: 13.4:1)
+ *   label     #F2F2F7  softened white                      (on surface: 15.6:1)
+ *   secondary #AEAEB2  secondaryLabel                      (on surface: 8.0:1, on card 6.8:1)
+ *   tertiary  #8E8E93  systemGray                          (on surface: 5.1:1, on card 4.6:1)
  *   accent    #FFD60A  systemYellow  — classic mode
  *   boss      #FF453A  systemRed     — Boss Hunter, wrong answers
  *   success   #30D158  systemGreen   — correct answers, switches
@@ -23,22 +23,22 @@
   :root {
     color-scheme: dark;
 
-    --background: 0 0% 0%;
+    --background: 0 0% 10%;
     --foreground: 240 2% 69%;
 
-    --card: 240 3% 11%;
+    --card: 240 2% 16.5%;
     --card-foreground: 240 24% 96%;
 
-    --popover: 240 3% 11%;
+    --popover: 240 2% 16.5%;
     --popover-foreground: 240 24% 96%;
 
     --primary: 50 100% 52%;
     --primary-foreground: 0 0% 0%;
 
-    --secondary: 240 2% 18%;
+    --secondary: 240 2% 23%;
     --secondary-foreground: 240 24% 96%;
 
-    --muted: 240 2% 18%;
+    --muted: 240 2% 23%;
     --muted-foreground: 240 2% 57%;
 
     --accent: 50 100% 52%;
@@ -50,8 +50,8 @@
     --success: 135 64% 50%;
     --success-foreground: 0 0% 0%;
 
-    --border: 240 2% 22%;
-    --input: 240 2% 18%;
+    --border: 240 2% 26%;
+    --input: 240 2% 23%;
     --ring: 50 100% 52%;
 
     --radius: 0.75rem;
@@ -75,11 +75,11 @@
     --safe-right: env(safe-area-inset-right, 0px);
 
     /* Sidebar (unused shadcn tokens kept for component compatibility) */
-    --sidebar-background: 0 0% 0%;
+    --sidebar-background: 0 0% 10%;
     --sidebar-foreground: 240 2% 69%;
     --sidebar-primary: 50 100% 52%;
     --sidebar-primary-foreground: 0 0% 0%;
-    --sidebar-accent: 240 3% 11%;
+    --sidebar-accent: 240 2% 16.5%;
     --sidebar-accent-foreground: 240 24% 96%;
     --sidebar-border: 240 2% 22%;
     --sidebar-ring: 50 100% 52%;
@@ -182,14 +182,14 @@
 
   /* Floating material (tab bar, sheet toolbars). Opaque fallback when transparency is reduced. */
   .material-bar {
-    background: hsl(0 0% 7% / 0.78);
+    background: hsl(0 0% 13% / 0.82);
     -webkit-backdrop-filter: blur(24px) saturate(1.6);
     backdrop-filter: blur(24px) saturate(1.6);
   }
 
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     .material-bar {
-      background: hsl(0 0% 7%);
+      background: hsl(0 0% 13%);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
