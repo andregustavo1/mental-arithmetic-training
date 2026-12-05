@@ -28,7 +28,7 @@ export function SegmentedControl<T extends string>({ value, onChange, segments, 
     >
       <div
         aria-hidden
-        className="absolute top-[2px] bottom-[2px] rounded-[7px] bg-[#636366] shadow-[0_3px_8px_rgba(0,0,0,0.12),0_3px_1px_rgba(0,0,0,0.04)] transition-transform duration-200 ease-out"
+        className="absolute top-[2px] bottom-[2px] rounded-[7px] bg-[#5A5A5E] shadow-[0_3px_8px_rgba(0,0,0,0.12),0_3px_1px_rgba(0,0,0,0.04)] transition-transform duration-200 ease-out"
         style={{ width: `calc(${width}% - 4px)`, left: 2, transform: `translateX(calc(${index * 100}% + ${index * 4}px))` }}
       />
       {segments.map(segment => {

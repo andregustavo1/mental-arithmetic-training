@@ -93,7 +93,7 @@ export function NumberPicker({
         style={{ borderRadius: '8px 0 0 8px' }}
         className={cn(
           "w-10 h-8 flex items-center justify-center",
-          "bg-secondary text-highlight active:bg-[#48484A]",
+          "bg-secondary text-highlight active:bg-[#3E3E42]",
           "transition-colors duration-150",
           "disabled:text-ghost disabled:opacity-40 disabled:cursor-not-allowed"
         )}
@@ -126,7 +126,7 @@ export function NumberPicker({
         style={{ borderRadius: '0 8px 8px 0' }}
         className={cn(
           "w-10 h-8 flex items-center justify-center",
-          "bg-secondary text-highlight active:bg-[#48484A]",
+          "bg-secondary text-highlight active:bg-[#3E3E42]",
           "transition-colors duration-150",
           "disabled:text-ghost disabled:opacity-40 disabled:cursor-not-allowed"
         )}

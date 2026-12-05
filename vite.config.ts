@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
-      includeAssets: ["favicon.ico", "apple-touch-icon.png", "icon.svg", "boss_icon.png"],
+      includeAssets: ["favicon.ico", "apple-touch-icon.png", "boss_icon.png"],
       manifest: {
         id: "/",
         name: "mathtype — cálculo mental",
@@ -30,8 +30,8 @@ export default defineConfig(({ mode }) => ({
         scope: "/",
         display: "standalone",
         orientation: "portrait",
-        background_color: "#1A1A1A",
-        theme_color: "#1A1A1A",
+        background_color: "#151515",
+        theme_color: "#151515",
         icons: [
           { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
           { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },

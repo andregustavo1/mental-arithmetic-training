@@ -225,7 +225,7 @@ export function BossHunterArea({ settings, onUpdateStats, bestRun, bestBosses, o
 
       {/* Pre-boss breathing room */}
       {phase === 'pre_boss' && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#1A1A1A]/90 backdrop-blur-md">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#151515]/90 backdrop-blur-md">
           <div className="flex flex-col items-center gap-4 animate-in fade-in-0 zoom-in-95 duration-300">
             <p className="text-[17px] text-dim">Preparando para o boss…</p>
             <span className="text-[22px] font-bold text-destructive boss-text-glow animate-pulse">BOSS #{currentBossNumber}</span>
