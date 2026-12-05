@@ -19,7 +19,7 @@ export function TabBar<T extends string>({ value, onChange, tabs }: TabBarProps<
     <nav
       role="tablist"
       aria-label="Seções"
-      className="material-bar fixed inset-x-0 bottom-0 z-30 border-t border-white/10 pb-safe px-safe"
+      className="material-bar fixed inset-x-0 bottom-0 z-30 border-t border-white/10 pb-[max(var(--safe-bottom),8px)] px-safe"
     >
       <div className="mx-auto grid h-[49px] max-w-md" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map(tab => {

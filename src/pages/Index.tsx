@@ -48,7 +48,7 @@ const Index = () => {
     <div
       className={cn(
         'mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col px-safe',
-        immersive ? 'pt-[max(12px,var(--safe-top))] pb-[max(12px,var(--safe-bottom))]' : 'pt-[calc(var(--safe-top)+12px)] pb-[calc(var(--safe-bottom)+49px+16px)]',
+        immersive ? 'pt-[max(12px,var(--safe-top))] pb-[max(12px,var(--safe-bottom))]' : 'pt-[calc(var(--safe-top)+12px)] pb-[calc(max(var(--safe-bottom),8px)+49px+16px)]',
       )}
     >
       {tab === 'play' && (
