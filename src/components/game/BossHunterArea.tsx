@@ -8,7 +8,9 @@ import { useBossHunterState } from '@/hooks/useBossHunterState';
 import { useGameSounds } from '@/hooks/useSound';
 import { GameSettings, Question, BossHunterStats, QuestionResult } from '@/types/game';
 import { Button } from '@/components/ui/button';
-import { Swords, Square, Shield, Keyboard } from 'lucide-react';
+import { Swords, X } from 'lucide-react';
+import { primeKeyboard } from '@/lib/keyboard';
+import { Stat } from './StatsBar';
 import { BossIcon } from '@/components/ui/BossIcon';
 import { cn } from '@/lib/utils';
 
@@ -19,11 +21,12 @@ interface BossHunterAreaProps {
   onUpdateStats: (stats: BossHunterStats, results?: QuestionResult[]) => void;
   bestRun: number;
   bestBosses: number;
+  onPlayingChange?: (playing: boolean) => void;
 }
 
 const ANIMATION_DURATION = 300;
 
-export function BossHunterArea({ settings, onUpdateStats, bestRun, bestBosses }: BossHunterAreaProps) {
+export function BossHunterArea({ settings, onUpdateStats, bestRun, bestBosses, onPlayingChange }: BossHunterAreaProps) {
   const {
     state, phase, bossTimeRemainingMs, currentTotalTimeMs,
     startGame, submitAnswer, endGame, resetGame, triggerGameOver, calculateStats,
@@ -37,15 +40,10 @@ export function BossHunterArea({ settings, onUpdateStats, bestRun, bestBosses }:
   const [feedbackState, setFeedbackState] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [showResults, setShowResults] = useState(false);
   const [displayedQuestion, setDisplayedQuestion] = useState<Question | null>(null);
-  const [previewDefeated, setPreviewDefeated] = useState(false);
 
-  const handleTestDefeated = useCallback(() => {
-    playBossDefeated();
-    setPreviewDefeated(true);
-    setTimeout(() => {
-      setPreviewDefeated(false);
-    }, 2000);
-  }, [playBossDefeated]);
+  useEffect(() => {
+    onPlayingChange?.(phase !== 'idle');
+  }, [phase, onPlayingChange]);
 
   const currentQuestionRef = useRef<Question | null>(null);
   useEffect(() => { currentQuestionRef.current = state.currentQuestion; }, [state.currentQuestion]);
@@ -133,6 +131,7 @@ export function BossHunterArea({ settings, onUpdateStats, bestRun, bestBosses }:
   }, [phase, submitAnswer, triggerGameOver, playCorrect, playWrong]);
 
   const handleStartGame = useCallback(() => {
+    primeKeyboard();
     setShowResults(false); setDisplayedQuestion(null); setFeedbackState('idle');
     startGame();
   }, [startGame]);
@@ -142,6 +141,7 @@ export function BossHunterArea({ settings, onUpdateStats, bestRun, bestBosses }:
   }, [endGame]);
 
   const handleRestart = useCallback(() => {
+    primeKeyboard();
     setShowResults(false); setDisplayedQuestion(null); setFeedbackState('idle');
     resetGame();
     setTimeout(() => startGame(), 50);
@@ -152,22 +152,22 @@ export function BossHunterArea({ settings, onUpdateStats, bestRun, bestBosses }:
     resetGame();
   }, [resetGame]);
 
+  const hasEnabledOperation = (Object.keys(settings.operations) as Array<keyof typeof settings.operations>).some(op => settings.operations[op].enabled);
+
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (phase === 'idle' && e.key === 'Enter') handleStartGame();
+      if (phase === 'idle' && !showResults && e.key === 'Enter' && hasEnabledOperation) handleStartGame();
       if (state.isPlaying && e.key === 'Escape') handleEndGame();
-      if (e.shiftKey && (e.key === 'B' || e.key === 'b')) handleTestDefeated();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [phase, state.isPlaying, handleStartGame, handleEndGame, handleTestDefeated]);
+  }, [phase, state.isPlaying, showResults, hasEnabledOperation, handleStartGame, handleEndGame]);
 
   const operationIndex = state.results.length;
   const bossProgress = operationIndex % 5;
   const currentBossNumber = state.bossesDefeated + 1;
   const stats = calculateStats();
-  const hasEnabledOperation = (Object.keys(settings.operations) as Array<keyof typeof settings.operations>).some(op => settings.operations[op].enabled);
 
   // Determine if question/input should be visible
   const showQuestionAndInput = phase === 'playing' || phase === 'boss_active';
@@ -175,34 +175,38 @@ export function BossHunterArea({ settings, onUpdateStats, bestRun, bestBosses }:
   // IDLE / START SCREEN
   if (phase === 'idle') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-8">
-        <div className="flex flex-col items-center gap-4">
-          <BossIcon className="w-20 h-20 text-destructive boss-glow animate-boss-skull" />
-          <h2 className="text-3xl font-bold text-highlight tracking-tight">
-            Boss <span className="text-destructive">Hunter</span>
-          </h2>
-          <div className="text-sm text-ghost text-center max-w-sm space-y-1">
-            <p>Dificuldade progressiva. Sem margem de erro.</p>
-            <p>60s por operação. A cada 5 operações, um <span className="text-destructive font-medium">Boss</span> com 15s!</p>
-            <p>Até onde você chega?</p>
+      <div className="flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 py-8 text-center">
+          <BossIcon className="h-20 w-20 text-destructive boss-glow animate-boss-skull" />
+          <div className="max-w-[19rem] space-y-1 text-[15px] leading-5 text-dim">
+            <p>A dificuldade sobe a cada operação. Um erro encerra a caçada.</p>
+            <p>
+              60 s por operação. A cada 5, um <span className="font-semibold text-destructive">boss</span> mais difícil com 15 s.
+            </p>
           </div>
+          {(bestBosses > 0 || bestRun > 0) && (
+            <div className="flex items-center gap-6 text-[15px] text-dim">
+              <span className="flex items-center gap-1.5">
+                <BossIcon className="h-4 w-4 text-destructive" />
+                <span className="font-semibold tabular-nums text-highlight">{bestBosses}</span> bosses
+              </span>
+              <span className="flex items-center gap-1.5">
+                Recorde <span className="font-semibold tabular-nums text-highlight">{bestRun}</span> ops
+              </span>
+            </div>
+          )}
         </div>
-        <Button onClick={handleStartGame} disabled={!hasEnabledOperation} size="lg" className="text-lg px-8 py-6 bg-destructive text-destructive-foreground hover:bg-destructive/90">
-          <Swords className="w-5 h-5 mr-2" />
-          Iniciar Caçada
-        </Button>
 
-        <div className="flex items-center gap-2 text-ghost text-sm">
-          <Keyboard className="w-4 h-4" />
-          <span>ou pressione Enter</span>
+        <div className="flex flex-col items-center gap-3 pb-4">
+          {!hasEnabledOperation && (
+            <p className="text-[15px] text-destructive">Ative ao menos uma operação em Ajustes.</p>
+          )}
+          <Button onClick={handleStartGame} disabled={!hasEnabledOperation} className="h-[50px] w-full max-w-sm rounded-[14px] bg-destructive text-[17px] font-semibold text-destructive-foreground hover:bg-destructive/90 active:opacity-80">
+            <Swords className="mr-2 h-5 w-5" />
+            Iniciar caçada
+          </Button>
+          <p className="desktop-only text-[13px] text-ghost">ou pressione Enter</p>
         </div>
-        {bestBosses > 0 && (
-          <div className="flex flex-col items-center gap-1 text-sm text-ghost">
-            <span className="flex items-center gap-1"><BossIcon className="w-4 h-4 text-destructive inline" /> Bosses caçados (recorde): <span className="text-highlight font-medium">{bestBosses}</span></span>
-          </div>
-        )}
-
-        {previewDefeated && <BossDefeatedOverlay bossNumber={1} />}
 
         <BossHunterResults open={showResults} onClose={handleCloseResults} onRestart={handleRestart} stats={stats} results={state.results} gameOverReason={state.gameOverReason} bestRun={bestRun} bestBosses={bestBosses} />
       </div>
@@ -211,103 +215,90 @@ export function BossHunterArea({ settings, onUpdateStats, bestRun, bestBosses }:
 
   // GAMEPLAY
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6 relative">
-      {/* Boss Incoming Overlay */}
+    <div className="relative flex flex-1 flex-col items-center gap-5">
       <BossIncoming show={phase === 'boss_incoming'} bossNumber={currentBossNumber} />
 
-      {/* Boss Defeated Overlay */}
-      {(phase === 'boss_defeated' || previewDefeated) && (
-        <BossDefeatedOverlay bossNumber={state.bossesDefeated || 1} />
-      )}
+      {phase === 'boss_defeated' && <BossDefeatedOverlay bossNumber={state.bossesDefeated || 1} />}
 
-      {/* Pre-Boss Breathing Room */}
+      {/* Pre-boss breathing room */}
       {phase === 'pre_boss' && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-background/90 backdrop-blur-sm">
           <div className="flex flex-col items-center gap-4 animate-in fade-in-0 zoom-in-95 duration-300">
-            <p className="text-lg text-ghost">Preparando para o Boss...</p>
-            <div className="flex items-center gap-2 text-destructive animate-pulse">
-              <span className="font-bold text-xl boss-text-glow">BOSS #{currentBossNumber}</span>
+            <p className="text-[17px] text-dim">Preparando para o boss…</p>
+            <span className="text-[22px] font-bold text-destructive boss-text-glow animate-pulse">BOSS #{currentBossNumber}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Top bar: close + live stats */}
+      <div className="flex w-full items-center justify-between">
+        <button
+          type="button"
+          onClick={handleEndGame}
+          disabled={phase === 'game_over'}
+          aria-label="Encerrar caçada"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-dim active:opacity-60 disabled:opacity-40"
+        >
+          <X className="h-5 w-5" strokeWidth={2.5} />
+        </button>
+        <div className="flex items-center justify-center gap-7">
+          <Stat label="operação" value={`#${operationIndex + 1}`} />
+          <Stat
+            label="bosses"
+            value={<span className="flex items-center gap-1"><BossIcon className="h-[18px] w-[18px] text-destructive" />{state.bossesDefeated}</span>}
+          />
+          <Stat label="opm" value={Math.round(stats.opm)} />
+        </div>
+        <div className="w-11" aria-hidden />
+      </div>
+
+      {/* Boss progress (normal operations) or boss header (boss fight) — fixed height so the question doesn't jump */}
+      <div className="flex min-h-[84px] w-full flex-col items-center justify-center">
+        {phase === 'boss_active' ? (
+          <div className="flex items-center gap-3">
+            <BossIcon className="h-12 w-12 text-destructive animate-boss-alive" />
+            <span className="text-[22px] font-extrabold tracking-wide text-destructive boss-text-glow">BOSS #{currentBossNumber}</span>
+          </div>
+        ) : (
+          <div className="w-full max-w-xs">
+            <div className="mb-1.5 flex items-center justify-between text-[13px] text-ghost">
+              <span>Próximo boss</span>
+              <span className="tabular-nums">{bossProgress}/5</span>
+            </div>
+            <div className="flex gap-1" aria-hidden>
+              {[0, 1, 2, 3, 4].map(i => (
+                <div key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors duration-300', i < bossProgress ? 'bg-destructive' : 'bg-secondary')} />
+              ))}
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Top Stats */}
-      <div className="flex flex-wrap items-center justify-center gap-6 md:gap-10 text-dim">
-        <div className="flex flex-col items-center">
-          <span className="text-xs uppercase tracking-wider text-ghost">operação</span>
-          <span className="text-xl font-bold text-highlight">#{operationIndex + 1}</span>
-        </div>
-        <div className="flex flex-col items-center">
-          <span className="text-xs uppercase tracking-wider text-ghost">bosses</span>
-          <span className="text-xl font-bold text-highlight flex items-center gap-1.5"><BossIcon className="w-5 h-5 text-destructive" /> {state.bossesDefeated}</span>
-        </div>
-        <div className="flex flex-col items-center">
-          <span className="text-xs uppercase tracking-wider text-ghost">opm</span>
-          <span className="text-xl font-bold text-highlight">{Math.round(stats.opm)}</span>
-        </div>
-      </div>
-
-      {/* Boss Progress Bar */}
-      {phase === 'playing' && (
-        <div className="w-full max-w-xs">
-          <div className="flex items-center justify-between text-xs text-ghost mb-1">
-            <span>Próximo Boss</span>
-            <span>{bossProgress}/5</span>
-          </div>
-          <div className="h-1.5 bg-secondary/50 rounded-full overflow-hidden">
-            <div className="h-full rounded-full transition-all duration-300 bg-destructive" style={{ width: `${(bossProgress / 5) * 100}%` }} />
-          </div>
-        </div>
-      )}
-
-      {/* Boss Active Header */}
-      {phase === 'boss_active' && (
-        <div className="flex flex-col items-center gap-2">
-          <span className="boss-text-glow font-extrabold text-2xl tracking-wider text-destructive">
-            BOSS #{currentBossNumber}
-          </span>
-          <div className="relative flex items-center justify-center py-2">
-            <BossIcon className="w-16 h-16 text-destructive animate-boss-alive" />
-          </div>
-        </div>
-      )}
-
-      {/* Question + Input — always in DOM during gameplay to keep mobile keyboard alive, removed on game over */}
-      {phase !== 'game_over' && phase !== 'idle' && (
-      <div className={cn(
-        "flex flex-col items-center gap-6 py-4",
-        phase === 'boss_active' && "rounded-xl p-6",
-        !showQuestionAndInput && "opacity-0 pointer-events-none h-0 overflow-hidden"
-      )}>
-        {displayedQuestion && (
-          <QuestionDisplay question={displayedQuestion} feedbackState={feedbackState} operationClassName="text-destructive" />
-        )}
-        <AnswerInput
-          onSubmit={handleSubmit}
-          feedbackState={feedbackState}
-          onKeyPress={playKeypress}
-          isBossMode
-          disabled={!showQuestionAndInput}
-          targetLength={displayedQuestion ? String(Math.abs(displayedQuestion.answer)).length : undefined}
-        />
-
-        {/* Horizontal Countdown Bar below input */}
-        {showQuestionAndInput && (
-          <BossTimer timeRemainingMs={bossTimeRemainingMs} totalTimeMs={currentTotalTimeMs} />
         )}
       </div>
+
+      {/* Question + input stay mounted during gameplay to keep the iOS keyboard up; removed on game over */}
+      {phase !== 'game_over' && (
+        <div className={cn(
+          'flex w-full flex-col items-center gap-5',
+          !showQuestionAndInput && 'pointer-events-none h-0 overflow-hidden opacity-0'
+        )}>
+          {displayedQuestion && (
+            <QuestionDisplay question={displayedQuestion} feedbackState={feedbackState} operationClassName="text-destructive" />
+          )}
+          <AnswerInput
+            onSubmit={handleSubmit}
+            feedbackState={feedbackState}
+            onKeyPress={playKeypress}
+            isBossMode
+            disabled={!showQuestionAndInput}
+            targetLength={displayedQuestion ? String(Math.abs(displayedQuestion.answer)).length : undefined}
+          />
+          {showQuestionAndInput && (
+            <BossTimer timeRemainingMs={bossTimeRemainingMs} totalTimeMs={currentTotalTimeMs} />
+          )}
+        </div>
       )}
 
-      {/* End Button — only during active gameplay */}
-      {(phase === 'playing' || phase === 'boss_active') && (
-        <Button onClick={handleEndGame} variant="ghost" className="text-muted-foreground hover:hover:bg-destructive transition-colors duration-200">
-          <Square className="w-4 h-4 mr-2" />
-          Encerrar (Esc)
-        </Button>
-      )}
+      <p className="desktop-only text-[13px] text-ghost">Esc para encerrar</p>
 
-      {/* Results */}
       <BossHunterResults open={showResults} onClose={handleCloseResults} onRestart={handleRestart} stats={stats} results={state.results} gameOverReason={state.gameOverReason} bestRun={bestRun} bestBosses={bestBosses} />
     </div>
   );

@@ -1,34 +1,31 @@
-import { useState, useCallback, useEffect } from 'react';
-import { Header } from '@/components/layout/Header';
+import { useState, useCallback } from 'react';
 import { GameArea } from '@/components/game/GameArea';
 import { BossHunterArea } from '@/components/game/BossHunterArea';
-import { SettingsModal } from '@/components/settings/SettingsModal';
-import { HistoryModal } from '@/components/history/HistoryModal';
+import { HistoryView } from '@/components/history/HistoryView';
+import { SettingsView } from '@/components/settings/SettingsView';
+import { TabBar, TabItem } from '@/components/ios/TabBar';
+import { SegmentedControl } from '@/components/ios/SegmentedControl';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { OperationType, GameStats, BossHunterStats } from '@/types/game';
+import { GameMode, GameStats, BossHunterStats, QuestionResult } from '@/types/game';
+import { BossIcon } from '@/components/ui/BossIcon';
+import { Gamepad2, ChartColumn, Settings } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+type Tab = 'play' | 'history' | 'settings';
+
+const TABS: TabItem<Tab>[] = [
+  { value: 'play', label: 'Jogar', icon: Gamepad2 },
+  { value: 'history', label: 'Histórico', icon: ChartColumn },
+  { value: 'settings', label: 'Ajustes', icon: Settings },
+];
 
 const Index = () => {
   const {
-    data, isLoaded, toggleOperation, updateOperationRange,
-    toggleSound, updateStats, updateBossHunterStats, setGameMode,
+    data, toggleOperation, updateOperationRange,
+    toggleSound, updateStats, updateBossHunterStats, setGameMode, importData, resetData,
   } = useLocalStorage();
-  const [showSettings, setShowSettings] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
-  const [settingsSaveCount, setSettingsSaveCount] = useState(0);
-
-  useEffect(() => {
-    document.documentElement.classList.add('minimal-scrollbar');
-    document.body.classList.add('minimal-scrollbar');
-    return () => {
-      document.documentElement.classList.remove('minimal-scrollbar');
-      document.body.classList.remove('minimal-scrollbar');
-    };
-  }, []);
-
-  const handleSaveSettings = useCallback(() => {
-    setShowSettings(false);
-    setSettingsSaveCount(prev => prev + 1);
-  }, []);
+  const [tab, setTab] = useState<Tab>('play');
+  const [isPlaying, setIsPlaying] = useState(false);
 
   const handleUpdateStats = useCallback((correct: number, total: number, bestStreak: number, opm: number, stats: GameStats, results?: QuestionResult[]) => {
     updateStats(correct, total, bestStreak, opm, stats, results);
@@ -38,69 +35,90 @@ const Index = () => {
     updateBossHunterStats(stats, results);
   }, [updateBossHunterStats]);
 
-  if (!isLoaded) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-primary text-2xl animate-pulse">Carregando...</div>
-      </div>
-    );
-  }
+  const handleTabChange = useCallback((next: Tab) => {
+    setTab(next);
+    window.scrollTo({ top: 0 });
+  }, []);
 
   const isBossHunter = data.settings.gameMode === 'bossHunter';
+  // During a session the game takes the whole screen: no title, no tab bar.
+  const immersive = tab === 'play' && isPlaying;
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Header
-        onSettingsClick={() => setShowSettings(true)}
-        onHistoryClick={() => setShowHistory(true)}
-        showSettings={showSettings}
-        showHistory={showHistory}
-      />
+    <div
+      className={cn(
+        'mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col px-safe',
+        immersive ? 'pt-[max(12px,var(--safe-top))] pb-[max(12px,var(--safe-bottom))]' : 'pt-[calc(var(--safe-top)+12px)] pb-[calc(var(--safe-bottom)+49px+16px)]',
+      )}
+    >
+      {tab === 'play' && (
+        <main className="flex flex-1 flex-col">
+          {!immersive && (
+            <header className="mb-2">
+              <h1 className="large-title px-1">
+                math<span className={isBossHunter ? 'text-destructive' : 'text-primary'}>type</span>
+              </h1>
+              <SegmentedControl<GameMode>
+                className="mt-3"
+                ariaLabel="Modo de jogo"
+                value={data.settings.gameMode}
+                onChange={setGameMode}
+                segments={[
+                  { value: 'classic', label: 'Clássico' },
+                  { value: 'bossHunter', label: <><BossIcon className="h-3.5 w-3.5" />Boss Hunter</> },
+                ]}
+              />
+            </header>
+          )}
+          {isBossHunter ? (
+            <BossHunterArea
+              key="boss"
+              settings={data.settings}
+              onUpdateStats={handleUpdateBossHunterStats}
+              bestRun={data.bossHunterBestRun}
+              bestBosses={data.bossHunterBestBosses}
+              onPlayingChange={setIsPlaying}
+            />
+          ) : (
+            <GameArea
+              key="classic"
+              settings={data.settings}
+              onUpdateStats={handleUpdateStats}
+              allTimeBestStreak={data.allTimeBestStreak}
+              allTimeBestOpm={data.allTimeBestOpm}
+              onPlayingChange={setIsPlaying}
+            />
+          )}
+        </main>
+      )}
 
-      <main className="flex-1 container mx-auto px-4 py-8">
-        {isBossHunter ? (
-          <BossHunterArea
-            settings={data.settings}
-            onUpdateStats={handleUpdateBossHunterStats}
-            bestRun={data.bossHunterBestRun}
-            bestBosses={data.bossHunterBestBosses}
-            key={`bh-${settingsSaveCount}`}
-          />
-        ) : (
-          <GameArea
-            settings={data.settings}
-            onUpdateStats={handleUpdateStats}
+      {tab === 'history' && (
+        <main>
+          <HistoryView
+            sessions={data.sessionHistory}
             allTimeBestStreak={data.allTimeBestStreak}
             allTimeBestOpm={data.allTimeBestOpm}
-            key={`classic-${settingsSaveCount}`}
+            bossHunterBestBosses={data.bossHunterBestBosses}
+            bossHunterBestRun={data.bossHunterBestRun}
           />
-        )}
-      </main>
+        </main>
+      )}
 
-      <SettingsModal
-        open={showSettings}
-        onClose={() => setShowSettings(false)}
-        onSave={handleSaveSettings}
-        settings={data.settings}
-        onToggleOperation={(op: OperationType) => toggleOperation(op)}
-        onRangeChange={(op: OperationType, field, value) => updateOperationRange(op, field, value)}
-        onToggleSound={toggleSound}
-        onChangeGameMode={setGameMode}
-      />
+      {tab === 'settings' && (
+        <main>
+          <SettingsView
+            settings={data.settings}
+            data={data}
+            onToggleOperation={toggleOperation}
+            onRangeChange={updateOperationRange}
+            onToggleSound={toggleSound}
+            onImport={importData}
+            onReset={resetData}
+          />
+        </main>
+      )}
 
-      <HistoryModal
-        open={showHistory}
-        onClose={() => setShowHistory(false)}
-        sessions={data.sessionHistory}
-        allTimeBestStreak={data.allTimeBestStreak}
-        allTimeBestOpm={data.allTimeBestOpm}
-        bossHunterBestBosses={data.bossHunterBestBosses}
-      />
-
-      <footer className="border-t border-border py-4">
-        <div className="container mx-auto px-4 text-center text-sm text-ghost">
-        </div>
-      </footer>
+      {!immersive && <TabBar value={tab} onChange={handleTabChange} tabs={TABS} />}
     </div>
   );
 };

@@ -15,31 +15,28 @@ export function BossTimer({ timeRemainingMs, totalTimeMs }: BossTimerProps) {
   let barColor: string;
 
   if (seconds > 5) {
-    textColor = "text-emerald-400";
-    barColor = "bg-emerald-400";
+    textColor = "text-success";
+    barColor = "bg-success";
   } else if (seconds > 3) {
-    textColor = "text-amber-400";
-    barColor = "bg-amber-400";
+    textColor = "text-primary";
+    barColor = "bg-primary";
   } else {
     textColor = "text-destructive";
     barColor = "bg-destructive";
   }
 
   return (
-    <div className="w-full max-w-lg flex flex-col items-center select-none mt-2">
-      {/* Top thin divider line */}
-      <div className="w-full border-t border-slate-800/80 mb-4" />
-
+    <div className="w-full max-w-xs flex flex-col items-center select-none">
       {/* Centered 2-digit number (e.g. 08) */}
       <span className={cn(
-        "font-mono text-lg font-bold tracking-wider tabular-nums mb-1 transition-colors duration-300",
+        "text-[20px] font-semibold tabular-nums mb-1.5 transition-colors duration-300",
         textColor
       )}>
         {formattedSeconds}
       </span>
 
       {/* Thin solid horizontal progress line */}
-      <div className="w-full h-[3px] bg-slate-800/80 rounded-full overflow-hidden mb-3">
+      <div className="w-full h-1 bg-secondary rounded-full overflow-hidden" role="progressbar" aria-label="Tempo restante" aria-valuemin={0} aria-valuemax={Math.round(totalTimeMs / 1000)} aria-valuenow={seconds}>
         <div
           className={cn(
             "h-full rounded-full transition-all duration-100 ease-linear",
@@ -49,10 +46,6 @@ export function BossTimer({ timeRemainingMs, totalTimeMs }: BossTimerProps) {
         />
       </div>
 
-      {/* "pressione enter" label below bar */}
-      <p className="text-xs font-mono text-slate-500 hidden md:block">
-        pressione enter
-      </p>
     </div>
   );
 }

@@ -91,12 +91,15 @@ export function AnswerInput({
         onBlur={handleBlur}
         readOnly={disabled && feedbackState === 'idle'}
         placeholder="?"
+        aria-label="Resposta"
+        enterKeyHint="done"
         className={cn(
-          "w-48 md:w-64 text-center text-4xl md:text-6xl font-medium",
-          "bg-transparent border-b-4 border-muted-foreground/30",
+          "w-48 md:w-64 text-center font-rounded font-semibold tabular-nums caret-transparent",
+          "text-[44px] md:text-6xl leading-tight rounded-none",
+          "bg-transparent border-b-[3px] border-muted-foreground/40 text-highlight",
           isBossMode ? "focus:border-destructive focus:outline-none" : "focus:border-primary focus:outline-none",
           "transition-all duration-200",
-          "placeholder:text-muted-foreground/30",
+          "placeholder:text-muted-foreground/40",
           feedbackState === 'correct' && "border-success text-success",
           feedbackState === 'wrong' && "border-destructive text-destructive"
         )}

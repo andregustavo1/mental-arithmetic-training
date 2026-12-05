@@ -1,12 +1,13 @@
 import { BossHunterStats, QuestionResult, getBossHunterTitle } from '@/types/game';
 import { Button } from '@/components/ui/button';
+import { Sheet } from '@/components/ios/Sheet';
+import { StatTile } from './ResultsModal';
 import {
-  Swords, Clock, Zap, Target, RotateCcw, X, AlertTriangle, Timer,
-  Sprout, Shield, Crosshair, Award, Flame, Lightbulb, Sparkles, Brain
+  Swords, RotateCcw, AlertTriangle, Timer,
+  Sprout, Crosshair, Award, Flame, Lightbulb, Sparkles, Brain
 } from 'lucide-react';
 import { BossIcon } from '@/components/ui/BossIcon';
 import { cn } from '@/lib/utils';
-import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 
 interface BossHunterResultsProps {
   open: boolean;
@@ -98,18 +99,15 @@ const RANK_UI_CONFIGS: Record<number, RankUI> = {
 function getGameOverMessage(reason?: 'wrong_answer' | 'timeout'): { title: string; icon: React.ReactNode; colorClass: string } {
   switch (reason) {
     case 'wrong_answer':
-      return { title: 'Resposta Incorreta!', icon: <AlertTriangle className="w-6 h-6" />, colorClass: 'text-destructive' };
+      return { title: 'Resposta incorreta', icon: <AlertTriangle className="w-5 h-5" />, colorClass: 'text-destructive' };
     case 'timeout':
-      return { title: 'Tempo Esgotado!', icon: <Timer className="w-6 h-6" />, colorClass: 'text-destructive' };
+      return { title: 'Tempo esgotado', icon: <Timer className="w-5 h-5" />, colorClass: 'text-destructive' };
     default:
-      return { title: 'Run Encerrada', icon: <Swords className="w-6 h-6" />, colorClass: 'text-primary' };
+      return { title: 'Caçada encerrada', icon: <Swords className="w-5 h-5" />, colorClass: 'text-dim' };
   }
 }
 
 export function BossHunterResults({ open, onClose, onRestart, stats, results, gameOverReason, bestRun, bestBosses }: BossHunterResultsProps) {
-  useBodyScrollLock(open);
-  if (!open) return null;
-
   const { level } = getBossHunterTitle(stats.totalOperations);
   const rankUI = RANK_UI_CONFIGS[level] || RANK_UI_CONFIGS[1];
   const RankIconComponent = rankUI.icon;
@@ -126,105 +124,49 @@ export function BossHunterResults({ open, onClose, onRestart, stats, results, ga
   };
 
   return (
-    <>
-      <div className={cn("fixed inset-0 z-50 bg-background/80 backdrop-blur-md", "animate-in fade-in-0 duration-300")} onClick={onClose} />
-      <div className="fixed inset-0 z-50 overflow-hidden p-2 md:p-4" onClick={onClose}>
-        <div className="h-full flex items-start md:items-center justify-center">
-          <div
-            className={cn("relative w-full max-w-2xl max-h-[85vh] flex flex-col", "bg-card border border-border rounded-xl shadow-2xl", "animate-in zoom-in-95 fade-in-0 duration-300")}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="sticky top-0 z-10 bg-card border-b border-border px-4 md:px-6 py-3 md:py-4 flex items-center justify-between rounded-t-xl">
-              <h2 className={cn("text-lg md:text-2xl font-bold flex items-center gap-2 md:gap-3", gameOver.colorClass)}>
-                {gameOver.icon}
-                {gameOver.title}
-              </h2>
-              <button onClick={onClose} className="p-2 rounded-lg text-muted-foreground hover:text-highlight hover:bg-secondary transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="minimal-scrollbar flex-1 min-h-0 overflow-y-scroll overscroll-contain p-4 md:p-6 space-y-4 md:space-y-6">
-              {/* Wrong answer detail */}
-              {gameOverReason === 'wrong_answer' && lastResult && !lastResult.isCorrect && (
-                <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-3 md:p-4 text-center">
-                  <p className="text-sm text-ghost mb-1">Operação que encerrou a run:</p>
-                  <p className="text-lg font-mono text-highlight">
-                    {lastResult.question.x1} {lastResult.question.displayOperation} {lastResult.question.x2} = {lastResult.question.answer}
-                  </p>
-                  <p className="text-sm text-destructive mt-1">
-                    Sua resposta: <span className="font-bold">{lastResult.userAnswer}</span>
-                  </p>
-                </div>
-              )}
-
-              {/* Unique Animated Rank Display */}
-              <div className={cn(
-                "relative overflow-hidden rounded-xl p-5 md:p-6 text-center border border-border/60 shadow-xl flex flex-col items-center gap-2 md:gap-3",
-                `bg-gradient-to-b ${rankUI.glowBg} to-secondary/30`
-              )}>
-                {/* Glowing Icon */}
-                <div className="relative py-1 md:py-2 flex items-center justify-center">
-                  <RankIconComponent className={rankUI.iconClass} />
-                </div>
-
-                {/* Subtitle */}
-                <p className="text-[10px] md:text-xs font-mono uppercase tracking-widest text-ghost">Rank Alcançado</p>
-
-                {/* Title */}
-                <h3 className={rankUI.titleClass}>{rankUI.title}</h3>
-              </div>
-
-              {/* Stats Grid */}
-              <div className="grid grid-cols-2 gap-2 md:gap-3">
-                <div className="bg-secondary/50 rounded-lg p-2.5 md:p-4 text-center">
-                  <Target className="w-4 h-4 md:w-6 md:h-6 text-primary mx-auto mb-1 md:mb-2" />
-                  <p className="text-[10px] md:text-xs uppercase tracking-wider text-ghost mb-0.5 md:mb-1">Operações</p>
-                  <p className="text-lg md:text-2xl font-bold text-highlight">
-                    {stats.totalOperations}
-                    {isNewBestRun && <span className="text-xs md:text-sm ml-1">🏆</span>}
-                  </p>
-                  <p className="text-[10px] md:text-sm text-muted-foreground">recorde: {Math.max(bestRun, stats.totalOperations)}</p>
-                </div>
-                <div className="bg-secondary/50 rounded-lg p-2.5 md:p-4 text-center">
-                  <BossIcon className="w-4 h-4 md:w-6 md:h-6 text-destructive mx-auto mb-1 md:mb-2" />
-                  <p className="text-[10px] md:text-xs uppercase tracking-wider text-ghost mb-0.5 md:mb-1">Bosses Caçados</p>
-                  <p className="text-lg md:text-2xl font-bold text-highlight">
-                    {stats.bossesDefeated}
-                    {isNewBestBosses && <span className="text-xs md:text-sm ml-1">🏆</span>}
-                  </p>
-                  <p className="text-[10px] md:text-sm text-muted-foreground">recorde: {Math.max(bestBosses, stats.bossesDefeated)}</p>
-                </div>
-                <div className="bg-secondary/50 rounded-lg p-2.5 md:p-4 text-center">
-                  <Zap className="w-4 h-4 md:w-6 md:h-6 text-primary mx-auto mb-1 md:mb-2" />
-                  <p className="text-[10px] md:text-xs uppercase tracking-wider text-ghost mb-0.5 md:mb-1">OPM</p>
-                  <p className="text-lg md:text-2xl font-bold text-highlight">{Math.round(stats.opm)}</p>
-                  <p className="text-[10px] md:text-sm text-muted-foreground">ops/minuto</p>
-                </div>
-                <div className="bg-secondary/50 rounded-lg p-2.5 md:p-4 text-center">
-                  <Clock className="w-4 h-4 md:w-6 md:h-6 text-primary mx-auto mb-1 md:mb-2" />
-                  <p className="text-[10px] md:text-xs uppercase tracking-wider text-ghost mb-0.5 md:mb-1">Tempo Total</p>
-                  <p className="text-lg md:text-2xl font-bold text-highlight">{formatDuration(stats.sessionDurationMs)}</p>
-                  <p className="text-[10px] md:text-sm text-muted-foreground">média: {(stats.averageTimeMs / 1000).toFixed(1)}s/op</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="sticky bottom-0 bg-card border-t border-border px-4 md:px-6 py-3 md:py-4 rounded-b-xl">
-              <div className="flex gap-2 md:gap-3">
-                <Button onClick={onRestart} className="flex-1 bg-destructive text-destructive-foreground hover:bg-destructive/90 text-sm md:text-base py-2 md:py-2.5">
-                  <RotateCcw className="w-4 h-4 mr-2" />
-                  Caçar Novamente
-                </Button>
-                <Button onClick={onClose} variant="outline" className="flex-1 text-sm md:text-base py-2 md:py-2.5">Fechar</Button>
-              </div>
-            </div>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      tint="destructive"
+      title={<span className={cn('inline-flex items-center gap-1.5', gameOver.colorClass)}>{gameOver.icon}{gameOver.title}</span>}
+      footer={
+        <Button onClick={onRestart} className="h-[50px] w-full rounded-[14px] bg-destructive text-[17px] font-semibold text-destructive-foreground hover:bg-destructive/90 active:opacity-80">
+          <RotateCcw className="mr-2 h-5 w-5" />
+          Caçar de novo
+        </Button>
+      }
+    >
+      <div className="space-y-4 pt-2">
+        {gameOverReason === 'wrong_answer' && lastResult && !lastResult.isCorrect && (
+          <div className="rounded-[10px] bg-destructive/15 p-3 text-center">
+            <p className="text-[13px] text-dim">Operação que encerrou a caçada</p>
+            <p className="mt-1 font-rounded text-[22px] font-semibold tabular-nums text-highlight">
+              {lastResult.question.x1} {lastResult.question.displayOperation} {lastResult.question.x2} = <span className="text-success">{lastResult.question.answer}</span>
+            </p>
+            <p className="mt-1 text-[15px] text-destructive">
+              Sua resposta: <span className="font-semibold tabular-nums">{lastResult.userAnswer}</span>
+            </p>
           </div>
+        )}
+
+        <div className={cn(
+          'relative flex flex-col items-center gap-2 overflow-hidden rounded-[10px] p-5 text-center',
+          `bg-gradient-to-b ${rankUI.glowBg} to-secondary/60`
+        )}>
+          <div className="relative flex items-center justify-center py-1">
+            <RankIconComponent className={rankUI.iconClass} />
+          </div>
+          <p className="text-[13px] text-ghost">Rank alcançado</p>
+          <h3 className={rankUI.titleClass}>{rankUI.title}</h3>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <StatTile label="Operações" value={stats.totalOperations} caption={`recorde: ${Math.max(bestRun, stats.totalOperations)}`} record={isNewBestRun} />
+          <StatTile label="Bosses caçados" value={stats.bossesDefeated} caption={`recorde: ${Math.max(bestBosses, stats.bossesDefeated)}`} record={isNewBestBosses} />
+          <StatTile label="OPM" value={Math.round(stats.opm)} caption="operações/minuto" />
+          <StatTile label="Tempo total" value={formatDuration(stats.sessionDurationMs)} caption={`média: ${(stats.averageTimeMs / 1000).toFixed(1)}s/op`} />
         </div>
       </div>
-    </>
+    </Sheet>
   );
 }

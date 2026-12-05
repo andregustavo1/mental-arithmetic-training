@@ -1,8 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { SavedData, GameSettings, OperationType, GameStats, GameMode, SessionHistory, BossHunterStats, QuestionResult } from '@/types/game';
-import { supabase } from '@/lib/supabase';
 
-const defaultSettings: GameSettings = {
+const STORAGE_KEY = 'mathtype-data-v1';
+const MAX_SESSIONS = 100;
+
+export const defaultSettings: GameSettings = {
   operations: {
     addition: { enabled: true, x1Min: 10, x1Max: 999, x2Min: 10, x2Max: 99 },
     subtraction: { enabled: true, x1Min: 10, x1Max: 999, x2Min: 10, x2Max: 99 },
@@ -24,170 +26,123 @@ const defaultData: SavedData = {
   bossHunterBestBosses: 0,
 };
 
-// ── Supabase helpers ──────────────────────────────────────────────
-
-async function fetchGameData(): Promise<Partial<SavedData> | null> {
-  const { data, error } = await supabase
-    .from('game_data')
-    .select('*')
-    .eq('id', 1)
-    .single();
-
-  if (error || !data) return null;
-
+/** Merge anything parsed from storage (or an imported backup) over the defaults. */
+export function normalizeData(raw: unknown): SavedData {
+  const d = (raw && typeof raw === 'object' ? raw : {}) as Partial<SavedData>;
+  const settings = (d.settings || {}) as Partial<GameSettings>;
   return {
-    settings: { ...defaultSettings, ...(data.settings || {}) },
-    allTimeBestStreak: data.all_time_best_streak ?? 0,
-    allTimeBestOpm: data.all_time_best_opm ?? 0,
-    totalQuestionsAnswered: data.total_questions_answered ?? 0,
-    totalCorrectAnswers: data.total_correct_answers ?? 0,
-    bossHunterBestRun: data.boss_hunter_best_run ?? 0,
-    bossHunterBestBosses: data.boss_hunter_best_bosses ?? 0,
+    ...defaultData,
+    ...d,
+    settings: {
+      ...defaultSettings,
+      ...settings,
+      operations: {
+        ...defaultSettings.operations,
+        ...(settings.operations || {}),
+      },
+    },
+    sessionHistory: Array.isArray(d.sessionHistory) ? d.sessionHistory.slice(0, MAX_SESSIONS) : [],
   };
 }
 
-async function fetchSessionHistory(): Promise<SessionHistory[]> {
-  const { data, error } = await supabase
-    .from('session_history')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(50);
-
-  if (error || !data) return [];
-
-  return data.map((row: any) => ({
-    id: row.id,
-    date: new Date(row.created_at).getTime(),
-    stats: row.stats || {},
-    gameMode: row.game_mode || 'classic',
-    bossHunterStats: row.boss_hunter_stats || undefined,
-    results: row.results || undefined,
-  }));
+function readData(): SavedData {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) return normalizeData(JSON.parse(stored));
+  } catch (e) {
+    console.error('Falha ao ler dados locais:', e);
+  }
+  return defaultData;
 }
 
-async function upsertGameData(d: SavedData): Promise<void> {
-  await supabase
-    .from('game_data')
-    .upsert({
-      id: 1,
-      settings: d.settings,
-      all_time_best_streak: d.allTimeBestStreak,
-      all_time_best_opm: d.allTimeBestOpm,
-      total_questions_answered: d.totalQuestionsAnswered,
-      total_correct_answers: d.totalCorrectAnswers,
-      boss_hunter_best_run: d.bossHunterBestRun,
-      boss_hunter_best_bosses: d.bossHunterBestBosses,
-      updated_at: new Date().toISOString(),
-    });
+function writeData(data: SavedData) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {
+    // Quota exceeded: drop the per-operation details of the oldest sessions and retry once.
+    try {
+      const slim = {
+        ...data,
+        sessionHistory: data.sessionHistory.map((s, i) => (i < 20 ? s : { ...s, results: undefined })),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+    } catch (e2) {
+      console.error('Falha ao salvar dados locais:', e2);
+    }
+  }
 }
-
-async function insertSession(session: SessionHistory): Promise<void> {
-  await supabase
-    .from('session_history')
-    .insert({
-      id: session.id,
-      created_at: new Date(session.date).toISOString(),
-      game_mode: session.gameMode || 'classic',
-      stats: session.stats,
-      boss_hunter_stats: session.bossHunterStats || null,
-      results: session.results || null,
-    });
-}
-
-// ── Hook ──────────────────────────────────────────────────────────
 
 export function useLocalStorage() {
-  const [data, setData] = useState<SavedData>(defaultData);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [data, setData] = useState<SavedData>(readData);
+  const isFirstRender = useRef(true);
 
-  // Initial load from Supabase
+  // Persist on every change (skip the initial read)
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const [gameData, history] = await Promise.all([
-          fetchGameData(),
-          fetchSessionHistory(),
-        ]);
-        if (cancelled) return;
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    writeData(data);
+  }, [data]);
 
-        if (gameData) {
-          setData({
-            ...defaultData,
-            ...gameData,
-            settings: { ...defaultSettings, ...gameData.settings, operations: { ...defaultSettings.operations, ...(gameData.settings?.operations || {}) } },
-            sessionHistory: history,
-          });
-        }
-      } catch (e) {
-        console.error('Failed to load from Supabase:', e);
-      }
-      if (!cancelled) setIsLoaded(true);
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  // Persist helper: optimistic local update + async Supabase write
-  const persist = useCallback((updater: (prev: SavedData) => SavedData) => {
-    setData(prev => {
-      const updated = updater(prev);
-      upsertGameData(updated).catch(e => console.error('Supabase save error:', e));
-      return updated;
-    });
+  // Keep several open windows/tabs in sync
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) setData(readData());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   const updateSettings = useCallback((settings: GameSettings) => {
-    persist(prev => ({ ...prev, settings }));
-  }, [persist]);
+    setData(prev => ({ ...prev, settings }));
+  }, []);
 
   const updateStats = useCallback((correct: number, total: number, bestStreak: number, opm: number, stats: GameStats, results?: QuestionResult[]) => {
+    if (total === 0) return;
     const newSession: SessionHistory = { id: Date.now().toString(), date: Date.now(), stats, gameMode: 'classic', results };
-
-    // Insert session row
-    insertSession(newSession).catch(e => console.error('Supabase session insert error:', e));
-
-    setData(prev => {
-      const updatedHistory = [newSession, ...prev.sessionHistory].slice(0, 50);
-      const updated: SavedData = {
-        ...prev,
-        totalQuestionsAnswered: prev.totalQuestionsAnswered + total,
-        totalCorrectAnswers: prev.totalCorrectAnswers + correct,
-        allTimeBestStreak: Math.max(prev.allTimeBestStreak, bestStreak),
-        allTimeBestOpm: Math.max(prev.allTimeBestOpm, opm),
-        sessionHistory: updatedHistory,
-      };
-      upsertGameData(updated).catch(e => console.error('Supabase save error:', e));
-      return updated;
-    });
+    setData(prev => ({
+      ...prev,
+      totalQuestionsAnswered: prev.totalQuestionsAnswered + total,
+      totalCorrectAnswers: prev.totalCorrectAnswers + correct,
+      allTimeBestStreak: Math.max(prev.allTimeBestStreak, bestStreak),
+      allTimeBestOpm: Math.max(prev.allTimeBestOpm, opm),
+      sessionHistory: [newSession, ...prev.sessionHistory].slice(0, MAX_SESSIONS),
+    }));
   }, []);
 
   const updateBossHunterStats = useCallback((bhStats: BossHunterStats, results?: QuestionResult[]) => {
+    const correct = results ? results.filter(r => r.isCorrect).length : bhStats.totalOperations;
+    const total = results ? results.length : bhStats.totalOperations;
+    if (total === 0) return;
     const newSession: SessionHistory = {
       id: Date.now().toString(),
       date: Date.now(),
-      stats: { totalQuestions: bhStats.totalOperations, correctAnswers: bhStats.totalOperations, accuracy: 100, opm: bhStats.opm, averageTimeMs: bhStats.averageTimeMs, bestStreak: bhStats.totalOperations, sessionDurationMs: bhStats.sessionDurationMs },
+      stats: {
+        totalQuestions: total,
+        correctAnswers: correct,
+        accuracy: total > 0 ? (correct / total) * 100 : 0,
+        opm: bhStats.opm,
+        averageTimeMs: bhStats.averageTimeMs,
+        bestStreak: correct,
+        sessionDurationMs: bhStats.sessionDurationMs,
+      },
       gameMode: 'bossHunter',
       bossHunterStats: bhStats,
       results,
     };
-
-    insertSession(newSession).catch(e => console.error('Supabase session insert error:', e));
-
-    setData(prev => {
-      const updatedHistory = [newSession, ...prev.sessionHistory].slice(0, 50);
-      const updated: SavedData = {
-        ...prev,
-        bossHunterBestRun: Math.max(prev.bossHunterBestRun, bhStats.totalOperations),
-        bossHunterBestBosses: Math.max(prev.bossHunterBestBosses, bhStats.bossesDefeated),
-        sessionHistory: updatedHistory,
-      };
-      upsertGameData(updated).catch(e => console.error('Supabase save error:', e));
-      return updated;
-    });
+    setData(prev => ({
+      ...prev,
+      totalQuestionsAnswered: prev.totalQuestionsAnswered + total,
+      totalCorrectAnswers: prev.totalCorrectAnswers + correct,
+      bossHunterBestRun: Math.max(prev.bossHunterBestRun, bhStats.totalOperations),
+      bossHunterBestBosses: Math.max(prev.bossHunterBestBosses, bhStats.bossesDefeated),
+      sessionHistory: [newSession, ...prev.sessionHistory].slice(0, MAX_SESSIONS),
+    }));
   }, []);
 
   const toggleOperation = useCallback((operation: OperationType) => {
-    persist(prev => ({
+    setData(prev => ({
       ...prev,
       settings: {
         ...prev.settings,
@@ -197,10 +152,10 @@ export function useLocalStorage() {
         },
       },
     }));
-  }, [persist]);
+  }, []);
 
   const updateOperationRange = useCallback((operation: OperationType, field: 'x1Min' | 'x1Max' | 'x2Min' | 'x2Max', value: number) => {
-    persist(prev => ({
+    setData(prev => ({
       ...prev,
       settings: {
         ...prev.settings,
@@ -210,21 +165,37 @@ export function useLocalStorage() {
         },
       },
     }));
-  }, [persist]);
+  }, []);
 
   const toggleSound = useCallback(() => {
-    persist(prev => ({
-      ...prev,
-      settings: { ...prev.settings, soundEnabled: !prev.settings.soundEnabled },
-    }));
-  }, [persist]);
+    setData(prev => ({ ...prev, settings: { ...prev.settings, soundEnabled: !prev.settings.soundEnabled } }));
+  }, []);
 
   const setGameMode = useCallback((mode: GameMode) => {
-    persist(prev => ({
-      ...prev,
-      settings: { ...prev.settings, gameMode: mode },
-    }));
-  }, [persist]);
+    setData(prev => ({ ...prev, settings: { ...prev.settings, gameMode: mode } }));
+  }, []);
 
-  return { data, isLoaded, updateSettings, updateStats, updateBossHunterStats, toggleOperation, updateOperationRange, toggleSound, setGameMode };
+  /** Replace everything with an imported backup. */
+  const importData = useCallback((raw: unknown) => {
+    setData(normalizeData(raw));
+  }, []);
+
+  /** Wipe history and records, keep settings. */
+  const resetData = useCallback(() => {
+    setData(prev => ({ ...defaultData, settings: prev.settings }));
+  }, []);
+
+  return {
+    data,
+    isLoaded: true,
+    updateSettings,
+    updateStats,
+    updateBossHunterStats,
+    toggleOperation,
+    updateOperationRange,
+    toggleSound,
+    setGameMode,
+    importData,
+    resetData,
+  };
 }

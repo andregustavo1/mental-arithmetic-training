@@ -2,96 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300;400;500;600;700&display=swap');
-
-/* MathType Design System - MonkeyType Inspired */
+/*
+ * MathType — design tokens (iOS dark appearance)
+ *
+ * The game is always dark: it is an immersive, full-screen training tool used mostly
+ * as an iPhone home-screen app, and the streak fire / boss glows are designed for a
+ * dark surface. Values follow iOS dynamic system colors for the dark appearance.
+ *
+ *   surface   #000000  systemBackground
+ *   card      #1C1C1E  secondarySystemGroupedBackground   (label on it: 15.9:1)
+ *   label     #F2F2F7  softened white                      (on black: 19.4:1)
+ *   secondary #AEAEB2  secondaryLabel                      (on black: 9.9:1, on card 8.1:1)
+ *   tertiary  #8E8E93  systemGray                          (on black: 6.3:1, on card 5.2:1)
+ *   accent    #FFD60A  systemYellow  — classic mode
+ *   boss      #FF453A  systemRed     — Boss Hunter, wrong answers
+ *   success   #30D158  systemGreen   — correct answers, switches
+ */
 
 @layer base {
   :root {
-    --background: 220 15% 8%;
-    --foreground: 220 10% 50%;
-    
-    --card: 220 15% 10%;
-    --card-foreground: 220 10% 60%;
-    
-    --popover: 220 15% 12%;
-    --popover-foreground: 220 10% 70%;
-    
-    --primary: 45 95% 55%;
-    --primary-foreground: 220 15% 8%;
-    
-    --secondary: 220 15% 15%;
-    --secondary-foreground: 220 10% 60%;
-    
-    --muted: 220 15% 15%;
-    --muted-foreground: 220 10% 40%;
-    
-    --accent: 45 95% 55%;
-    --accent-foreground: 220 15% 8%;
-    
-    --destructive: 0 70% 50%;
-    --destructive-foreground: 0 0% 100%;
-    
-    --success: 145 70% 45%;
-    --success-foreground: 145 70% 95%;
-    
-    --border: 220 15% 18%;
-    --input: 220 15% 15%;
-    --ring: 45 95% 55%;
-    
-    --radius: 0.5rem;
-    
-    /* Streak fire colors */
-    --fire-yellow: 45 95% 55%;
-    --fire-orange: 25 95% 55%;
-    --fire-red: 0 85% 50%;
-    --fire-blue: 210 95% 55%;
-    --fire-purple: 280 85% 55%;
-    
-    /* Text hierarchy */
-    --text-primary: 220 10% 85%;
-    --text-secondary: 220 10% 50%;
-    --text-muted: 220 10% 35%;
-    
-    /* Sidebar */
-    --sidebar-background: 220 15% 6%;
-    --sidebar-foreground: 220 10% 50%;
-    --sidebar-primary: 45 95% 55%;
-    --sidebar-primary-foreground: 220 15% 8%;
-    --sidebar-accent: 220 15% 12%;
-    --sidebar-accent-foreground: 220 10% 70%;
-    --sidebar-border: 220 15% 15%;
-    --sidebar-ring: 45 95% 55%;
-  }
+    color-scheme: dark;
 
-  .dark {
-    --background: 220 15% 8%;
-    --foreground: 220 10% 50%;
-    --card: 220 15% 10%;
-    --card-foreground: 220 10% 60%;
-    --popover: 220 15% 12%;
-    --popover-foreground: 220 10% 70%;
-    --primary: 45 95% 55%;
-    --primary-foreground: 220 15% 8%;
-    --secondary: 220 15% 15%;
-    --secondary-foreground: 220 10% 60%;
-    --muted: 220 15% 15%;
-    --muted-foreground: 220 10% 40%;
-    --accent: 45 95% 55%;
-    --accent-foreground: 220 15% 8%;
-    --destructive: 0 70% 50%;
+    --background: 0 0% 0%;
+    --foreground: 240 2% 69%;
+
+    --card: 240 3% 11%;
+    --card-foreground: 240 24% 96%;
+
+    --popover: 240 3% 11%;
+    --popover-foreground: 240 24% 96%;
+
+    --primary: 50 100% 52%;
+    --primary-foreground: 0 0% 0%;
+
+    --secondary: 240 2% 18%;
+    --secondary-foreground: 240 24% 96%;
+
+    --muted: 240 2% 18%;
+    --muted-foreground: 240 2% 57%;
+
+    --accent: 50 100% 52%;
+    --accent-foreground: 0 0% 0%;
+
+    --destructive: 3 100% 61%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 15% 18%;
-    --input: 220 15% 15%;
-    --ring: 45 95% 55%;
-    --sidebar-background: 220 15% 6%;
-    --sidebar-foreground: 220 10% 50%;
-    --sidebar-primary: 45 95% 55%;
-    --sidebar-primary-foreground: 220 15% 8%;
-    --sidebar-accent: 220 15% 12%;
-    --sidebar-accent-foreground: 220 10% 70%;
-    --sidebar-border: 220 15% 15%;
-    --sidebar-ring: 45 95% 55%;
+
+    --success: 135 64% 50%;
+    --success-foreground: 0 0% 0%;
+
+    --border: 240 2% 22%;
+    --input: 240 2% 18%;
+    --ring: 50 100% 52%;
+
+    --radius: 0.75rem;
+
+    /* Streak fire colors */
+    --fire-yellow: 50 100% 52%;
+    --fire-orange: 31 100% 55%;
+    --fire-red: 3 100% 61%;
+    --fire-blue: 211 100% 58%;
+    --fire-purple: 280 85% 65%;
+
+    /* Text hierarchy */
+    --text-primary: 240 24% 96%;
+    --text-secondary: 240 2% 69%;
+    --text-muted: 240 2% 57%;
+
+    /* Safe areas (iPhone notch / Dynamic Island / home indicator) */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+
+    /* Sidebar (unused shadcn tokens kept for component compatibility) */
+    --sidebar-background: 0 0% 0%;
+    --sidebar-foreground: 240 2% 69%;
+    --sidebar-primary: 50 100% 52%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 240 3% 11%;
+    --sidebar-accent-foreground: 240 24% 96%;
+    --sidebar-border: 240 2% 22%;
+    --sidebar-ring: 50 100% 52%;
   }
 }
 
@@ -100,9 +91,40 @@
     @apply border-border;
   }
 
+  html {
+    height: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    background: hsl(var(--background));
+    overscroll-behavior: none;
+  }
+
   body {
-    @apply bg-background text-foreground font-mono antialiased;
-    font-family: 'Roboto Mono', monospace;
+    @apply bg-background text-foreground font-sans antialiased;
+    min-height: 100%;
+    font-size: 17px;
+    line-height: 1.35;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+
+  button,
+  [role='button'],
+  [role='tab'] {
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  input:focus-visible {
+    outline: none;
   }
 }
 
@@ -144,6 +166,46 @@
     text-shadow: 0 0 35px hsl(var(--fire-purple) / 0.8);
   }
   
+  /* iOS-style typography helpers */
+  .large-title {
+    @apply text-[34px] leading-[41px] font-bold tracking-[0.01em] text-highlight;
+  }
+
+  .section-header {
+    @apply px-4 pb-1.5 text-[13px] uppercase tracking-[0.02em] text-ghost;
+  }
+
+  .section-footer {
+    @apply px-4 pt-1.5 text-[13px] leading-[18px] text-ghost;
+  }
+
+  /* Floating material (tab bar, sheet toolbars). Opaque fallback when transparency is reduced. */
+  .material-bar {
+    background: hsl(0 0% 7% / 0.78);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .material-bar {
+      background: hsl(0 0% 7%);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  .pt-safe { padding-top: var(--safe-top); }
+  .pb-safe { padding-bottom: var(--safe-bottom); }
+  .px-safe {
+    padding-left: max(var(--safe-left), 1rem);
+    padding-right: max(var(--safe-right), 1rem);
+  }
+
+  /* Touch devices have no hardware keyboard hints */
+  @media (hover: none) and (pointer: coarse) {
+    .desktop-only { display: none !important; }
+  }
+
   .glow-success {
     text-shadow: 0 0 20px hsl(var(--success)), 0 0 40px hsl(var(--success) / 0.5);
   }
@@ -680,5 +742,34 @@
 
   .animate-flash-overlay {
     animation: flash-overlay-out 0.3s ease-out forwards;
+  }
+}
+
+/* Respect Reduce Motion: drop decorative loops and big movements */
+@media (prefers-reduced-motion: reduce) {
+  .flame-dance,
+  .animate-boss-pulse,
+  .animate-boss-shake,
+  .animate-timer-pulse,
+  .animate-boss-skull,
+  .animate-spin-slow,
+  .animate-brain-pulse,
+  .animate-boss-alive,
+  .animate-screen-impact,
+  .animate-pulse,
+  .animate-bounce,
+  .boss-border {
+    animation: none !important;
+  }
+
+  .particle,
+  .flame-particles {
+    display: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
   }
 }

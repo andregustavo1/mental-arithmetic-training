@@ -38,20 +38,31 @@ export function useGameSounds(enabled: boolean) {
 
   // Enable audio after first user interaction
   useEffect(() => {
+    // iOS Safari only lets an AudioContext start inside a user gesture, so create
+    // and resume it on the first touch/click/key instead of on the first sound.
     const enableAudio = () => {
       canPlayRef.current = true;
-      // Resume audio context if suspended
-      if (audioContext && audioContext.state === 'suspended') {
-        audioContext.resume();
+      try {
+        const ctx = getAudioContext();
+        if (ctx.state === 'suspended') ctx.resume();
+      } catch (e) {
+        // Audio unavailable; sounds stay silent
       }
     };
+    const events = ['touchend', 'pointerdown', 'click', 'keydown'] as const;
+    events.forEach(ev => document.addEventListener(ev, enableAudio, { passive: true }));
 
-    document.addEventListener('click', enableAudio, { once: true });
-    document.addEventListener('keydown', enableAudio, { once: true });
+    // iOS suspends the context when the app goes to the background
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && audioContext?.state === 'suspended') {
+        audioContext.resume().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
 
     return () => {
-      document.removeEventListener('click', enableAudio);
-      document.removeEventListener('keydown', enableAudio);
+      events.forEach(ev => document.removeEventListener(ev, enableAudio));
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
 

@@ -23,7 +23,11 @@ export function QuestionDisplay({ question, feedbackState, operationClassName = 
   }, [question.x1, question.x2, question.operation]);
 
   return (
-    <div className="flex items-center justify-center gap-4 text-5xl md:text-7xl font-medium tracking-tight">
+    <div
+      className="flex items-center justify-center gap-[0.25em] whitespace-nowrap font-rounded font-semibold leading-none tracking-tight tabular-nums"
+      style={{ fontSize: 'clamp(2.5rem, 13vw, 4.5rem)' }}
+      aria-label={`${question.x1} ${question.displayOperation} ${question.x2}`}
+    >
       <span
         className={cn(
           "transition-all duration-300",
@@ -47,8 +51,7 @@ export function QuestionDisplay({ question, feedbackState, operationClassName = 
       >
         {question.x2.toLocaleString()}
       </span>
-      <span className="text-dim">=</span>
-      <span className="text-ghost">?</span>
+      <span className="text-ghost">=</span>
     </div>
   );
 }

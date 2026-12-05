@@ -79,7 +79,7 @@ export function NumberPicker({
   };
 
   return (
-    <div className={cn("flex items-center gap-0 select-none", className)}>
+    <div className={cn("flex items-center gap-0 select-none rounded-lg overflow-hidden", className)}>
       <button
         type="button"
         onClick={handleDecrement}
@@ -89,12 +89,13 @@ export function NumberPicker({
         onTouchStart={() => startContinuous('decrement')}
         onTouchEnd={stopContinuous}
         disabled={value <= min}
+        aria-label="Diminuir"
+        style={{ borderRadius: '8px 0 0 8px' }}
         className={cn(
-          "w-8 h-8 flex items-center justify-center rounded-full",
-          "bg-secondary/50 text-muted-foreground",
-          "hover:bg-secondary hover:text-highlight",
+          "w-10 h-8 flex items-center justify-center",
+          "bg-secondary text-highlight active:bg-[#48484A]",
           "transition-colors duration-150",
-          "disabled:opacity-30 disabled:cursor-not-allowed"
+          "disabled:text-ghost disabled:opacity-40 disabled:cursor-not-allowed"
         )}
       >
         <Minus className="w-4 h-4" />
@@ -106,7 +107,7 @@ export function NumberPicker({
         value={value}
         onChange={handleInputChange}
         className={cn(
-          "w-14 px-1 py-1.5 text-center text-sm font-medium bg-transparent text-highlight select-text",
+          "w-14 h-8 px-1 text-center text-[17px] tabular-nums bg-secondary/40 text-highlight select-text border-x border-border",
           "border-none outline-none appearance-none",
           "[&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         )}
@@ -121,12 +122,13 @@ export function NumberPicker({
         onTouchStart={() => startContinuous('increment')}
         onTouchEnd={stopContinuous}
         disabled={value >= max}
+        aria-label="Aumentar"
+        style={{ borderRadius: '0 8px 8px 0' }}
         className={cn(
-          "w-8 h-8 flex items-center justify-center rounded-full",
-          "bg-secondary/50 text-muted-foreground",
-          "hover:bg-secondary hover:text-highlight",
+          "w-10 h-8 flex items-center justify-center",
+          "bg-secondary text-highlight active:bg-[#48484A]",
           "transition-colors duration-150",
-          "disabled:opacity-30 disabled:cursor-not-allowed"
+          "disabled:text-ghost disabled:opacity-40 disabled:cursor-not-allowed"
         )}
       >
         <Plus className="w-4 h-4" />

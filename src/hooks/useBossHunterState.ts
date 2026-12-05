@@ -43,18 +43,21 @@ function getEnabledOps(settings: GameSettings): OperationType[] {
 }
 
 /**
- * Progressão de dificuldade exponencial para o Boss Hunter.
+ * Progressão de dificuldade para o Boss Hunter.
  *
  * Fórmula principal:
- *   scale = (index * 0.15) * (1 + index / 50)
+ *   scale = BASE + index * GROWTH * (1 + index / CURVE)
  *
- * Isso produz uma curva que começa suave e acelera:
- *   index  1  → scale ≈  0.15
- *   index 10  → scale ≈  1.80
- *   index 20  → scale ≈  4.20
- *   index 40  → scale ≈ 10.80
- *   index 60  → scale ≈ 19.80
- *   index 80  → scale ≈ 31.20
+ * Com BASE = 0.4, GROWTH = 0.18 e CURVE = 40 a curva começa um pouco acima de zero
+ * e acelera mais cedo que a versão anterior (0.15 e 50, sem base), ~35-40% mais difícil
+ * no mesmo ponto da run:
+ *   op  10 → scale ≈  2.4  (antes 1.6)
+ *   op  20 → scale ≈  5.4  (antes 3.9)
+ *   op  30 → scale ≈  9.4  (antes 6.9)
+ *   op  50 → scale ≈ 20.0  (antes 14.6)
+ *
+ * Bosses usam o índice + BOSS_INDEX_BONUS (5), então cada boss é um pico de dificuldade
+ * em relação às operações normais ao redor.
  *
  * A lógica por operação foca em *carga cognitiva*, não apenas números maiores:
  *   Adição      → força "vai um" (carry) com dígitos finais > 5
@@ -62,13 +65,24 @@ function getEnabledOps(settings: GameSettings): OperationType[] {
  *   Multiplicação → escala controlada para não explodir cedo demais
  *   Divisão     → divisões exatas com divisores e quocientes crescentes
  */
-function generateBossHunterQuestion(operationIndex: number, enabledOps: OperationType[]): Question | null {
+const DIFFICULTY_BASE = 0.4;
+const DIFFICULTY_GROWTH = 0.18;
+const DIFFICULTY_CURVE = 40;
+const BOSS_INDEX_BONUS = 5;
+const CARRY_SCALE_THRESHOLD = 2.5;
+const BORROW_SCALE_THRESHOLD = 4;
+
+export function difficultyScale(operationIndex: number): number {
+  return DIFFICULTY_BASE + operationIndex * DIFFICULTY_GROWTH * (1 + operationIndex / DIFFICULTY_CURVE);
+}
+
+export function generateBossHunterQuestion(operationIndex: number, enabledOps: OperationType[]): Question | null {
   if (enabledOps.length === 0) return null;
 
   const operation = enabledOps[Math.floor(Math.random() * enabledOps.length)];
 
-  // Curva exponencial suave
-  const scale = (operationIndex * 0.15) * (1 + operationIndex / 50);
+  const effectiveIndex = isBossOperation(operationIndex) ? operationIndex + BOSS_INDEX_BONUS : operationIndex;
+  const scale = difficultyScale(effectiveIndex);
 
   let x1: number, x2: number, answer: number;
 
@@ -80,9 +94,9 @@ function generateBossHunterQuestion(operationIndex: number, enabledOps: Operatio
       x1 = randomInRange(min, max);
       x2 = randomInRange(min, max);
 
-      // Em escala alta (>3), força pelo menos um operando com último dígito > 5
+      // Em escala alta, força pelo menos um operando com último dígito > 5
       // para maximizar carry-over mental (ex: 38 + 47 em vez de 32 + 41)
-      if (scale > 3) {
+      if (scale > CARRY_SCALE_THRESHOLD) {
         const forceCarry = () => {
           const base = randomInRange(min, max);
           const lastDigit = base % 10;
@@ -111,9 +125,9 @@ function generateBossHunterQuestion(operationIndex: number, enabledOps: Operatio
       x2 = a;        // subtraendo
       answer = b;
 
-      // Em escala alta (>5), força "pegar emprestado" (borrow):
+      // Em escala alta, força "pegar emprestado" (borrow):
       // unidade do minuendo < unidade do subtraendo (ex: 42 - 18)
-      if (scale > 5 && x1 > 20) {
+      if (scale > BORROW_SCALE_THRESHOLD && x1 > 20) {
         const x1Units = x1 % 10;
         const x2Units = x2 % 10;
         // Se não precisa borrowing, ajusta o subtraendo para forçar

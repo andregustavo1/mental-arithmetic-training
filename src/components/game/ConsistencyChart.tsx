@@ -35,16 +35,16 @@ export function ConsistencyChart({ results }: ConsistencyChartProps) {
 
   if (results.length < 5) {
     return (
-      <div className="text-center text-ghost py-8">
+      <div className="flex h-full items-center justify-center text-center text-[15px] text-ghost">
         Responda pelo menos 5 questões para ver o gráfico
       </div>
     );
   }
 
   return (
-    <div className="w-full h-64">
+    <div className="w-full h-full">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+        <LineChart data={chartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
           <XAxis 
             dataKey="index" 
             stroke="hsl(var(--muted-foreground))"
@@ -80,7 +80,7 @@ export function ConsistencyChart({ results }: ConsistencyChartProps) {
             type="monotone"
             dataKey="avgTime"
             stroke="hsl(var(--primary))"
-            strokeWidth={3}
+            strokeWidth={2.5}
             dot={false}
             activeDot={{ r: 6, fill: 'hsl(var(--primary))' }}
           />

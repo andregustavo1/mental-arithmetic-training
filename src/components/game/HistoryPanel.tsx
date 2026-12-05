@@ -29,7 +29,7 @@ export function HistoryPanel({ results }: HistoryPanelProps) {
     <div className="w-full">
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="flex items-center gap-2 text-ghost text-sm mb-3 hover:text-dim transition-colors w-full justify-center"
+        className="flex min-h-11 items-center gap-2 text-ghost text-[15px] mb-1 hover:text-dim active:opacity-60 transition-colors w-full justify-center"
       >
         <History className="w-4 h-4" />
         <span>Histórico ({results.length})</span>
@@ -42,7 +42,7 @@ export function HistoryPanel({ results }: HistoryPanelProps) {
 
       {isExpanded && (
         <ScrollArea className="h-48 w-full animate-fade-in">
-          <div className="space-y-2 pr-4">
+          <div className="space-y-1.5 pr-3">
             {reversedResults.map((result, index) => {
               const symbol = OPERATION_SYMBOLS[result.question.operation];
               const expression = `${result.question.x1} ${symbol} ${result.question.x2}`;
@@ -51,26 +51,26 @@ export function HistoryPanel({ results }: HistoryPanelProps) {
                 <div
                   key={results.length - 1 - index}
                   className={cn(
-                    "flex items-center justify-between px-4 py-2 rounded-lg border transition-all",
+                    "flex items-center justify-between px-4 py-2 rounded-[10px] transition-all",
                     result.isCorrect
-                      ? "border-success/50 bg-success/10"
-                      : "border-destructive/50 bg-destructive/10"
+                      ? "bg-success/10"
+                      : "bg-destructive/15"
                   )}
                 >
-                  <span className="font-mono text-sm text-highlight">
+                  <span className="text-[15px] tabular-nums text-highlight">
                     {expression} = 
                   </span>
                   
                   <div className="flex items-center gap-3">
                     <span className={cn(
-                      "font-mono text-sm",
+                      "text-[15px] tabular-nums",
                       result.isCorrect ? "text-success" : "text-destructive line-through"
                     )}>
                       {result.userAnswer}
                     </span>
                     
                     {!result.isCorrect && (
-                      <span className="font-mono text-sm text-success">
+                      <span className="text-[15px] tabular-nums text-success">
                         {result.question.answer}
                       </span>
                     )}
