@@ -100,7 +100,8 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply text-foreground font-sans antialiased;
+    background: transparent; /* html paints the base color; lets mode backdrops show */
     min-height: 100%;
     font-size: 17px;
     line-height: 1.35;

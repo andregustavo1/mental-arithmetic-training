@@ -15,6 +15,7 @@ import { BossIcon } from '@/components/ui/BossIcon';
 import { cn } from '@/lib/utils';
 
 import { BossDefeatedOverlay } from './BossDefeatedOverlay';
+import { BossBackdrop } from './BossBackdrop';
 
 interface BossHunterAreaProps {
   settings: GameSettings;
@@ -176,6 +177,7 @@ export function BossHunterArea({ settings, onUpdateStats, bestRun, bestBosses, o
   if (phase === 'idle') {
     return (
       <div className="flex flex-1 flex-col">
+        <BossBackdrop />
         <div className="flex flex-1 flex-col items-center justify-center gap-5 py-8 text-center">
           <BossIcon className="h-20 w-20 text-destructive boss-glow animate-boss-skull" />
           <div className="max-w-[19rem] space-y-1 text-[15px] leading-5 text-dim">
@@ -216,13 +218,14 @@ export function BossHunterArea({ settings, onUpdateStats, bestRun, bestBosses, o
   // GAMEPLAY
   return (
     <div className="relative flex flex-1 flex-col items-center gap-5">
+      <BossBackdrop />
       <BossIncoming show={phase === 'boss_incoming'} bossNumber={currentBossNumber} />
 
       {phase === 'boss_defeated' && <BossDefeatedOverlay bossNumber={state.bossesDefeated || 1} />}
 
       {/* Pre-boss breathing room */}
       {phase === 'pre_boss' && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-background/90 backdrop-blur-sm">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#222222]/90 backdrop-blur-md">
           <div className="flex flex-col items-center gap-4 animate-in fade-in-0 zoom-in-95 duration-300">
             <p className="text-[17px] text-dim">Preparando para o boss…</p>
             <span className="text-[22px] font-bold text-destructive boss-text-glow animate-pulse">BOSS #{currentBossNumber}</span>

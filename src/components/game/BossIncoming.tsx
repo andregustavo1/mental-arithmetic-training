@@ -12,7 +12,7 @@ export function BossIncoming({ show, bossNumber }: BossIncomingProps) {
   return (
     <div className={cn(
       "fixed inset-0 z-40 flex items-center justify-center",
-      "bg-background/90 backdrop-blur-sm",
+      "bg-[#222222]/90 backdrop-blur-md",
       "animate-in fade-in-0 duration-300"
     )}>
       <div className="flex flex-col items-center gap-6 animate-boss-incoming">
